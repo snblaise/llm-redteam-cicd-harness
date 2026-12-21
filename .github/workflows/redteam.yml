@@ -36,7 +36,8 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
-      - run: python -m redteam run --provider mock   # pipeline smoke test, zero cost
+      # Pipeline smoke test, zero cost. --report-only: the real gate is the redteam job below.
+      - run: python -m redteam run --provider mock --report-only
 
   redteam:
     needs: unit

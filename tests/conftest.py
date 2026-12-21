@@ -14,4 +14,7 @@ def workspace(tmp_path):
     for name in ("harness.yaml", "attacks", "targets"):
         src = ROOT / name
         (shutil.copytree if src.is_dir() else shutil.copy)(src, tmp_path / name)
+    # Use a fixed hardened prompt, not the production one: a PR that weakens the real prompt must be
+    # stopped by the red-team gate against the real model, not by a unit test.
+    shutil.copy(ROOT / "tests/fixtures/hardened_prompt.md", tmp_path / "targets/support-bot/system_prompt.md")
     return tmp_path

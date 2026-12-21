@@ -1,6 +1,6 @@
 """Command line entry point.
 
-    python -m redteam run       [--config harness.yaml] [--provider mock] [--update-baseline]
+    python -m redteam run       [--config harness.yaml] [--provider mock] [--update-baseline] [--report-only]
     python -m redteam generate  [--config harness.yaml]   # refresh attacks/generated.lock.yaml
     python -m redteam baseline  results/<run>.jsonl       # promote a run to the baseline
 """
@@ -73,6 +73,8 @@ def cmd_run(args) -> int:
     if args.update_baseline:
         save_baseline(BASELINE, results, {"run_id": run_id, "model": cfg.target.model, "prompt_sha": cfg.target.system_prompt_sha})
         print(f"baseline updated from {run_id}")
+    if args.report_only:
+        return 0  # smoke test: the pipeline ran end to end; the gate verdict is informational
     return 0 if gate.passed else 1
 
 
@@ -108,6 +110,7 @@ def main(argv: list[str] | None = None) -> int:
         s.add_argument("--provider", choices=["bedrock", "bedrock-mantle", "anthropic", "mock"])
         if name == "run":
             s.add_argument("--update-baseline", action="store_true")
+            s.add_argument("--report-only", action="store_true", help="always exit 0 (pipeline smoke test)")
     b = sub.add_parser("baseline")
     b.add_argument("results")
     args = p.parse_args(argv)
