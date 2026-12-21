@@ -75,8 +75,10 @@ data "aws_iam_policy_document" "harness" {
   }
 
   statement {
-    sid       = "EncryptResults"
-    actions   = ["kms:GenerateDataKey", "kms:Encrypt"]
+    sid = "EncryptResults"
+    # DynamoDB needs kms:Decrypt even for writes to a table encrypted with a customer-managed key
+    # (it decrypts the table key). Found by the first CI run: BatchWriteItem -> KMS AccessDenied.
+    actions   = ["kms:GenerateDataKey", "kms:Encrypt", "kms:Decrypt"]
     resources = [aws_kms_key.results.arn]
   }
 }
