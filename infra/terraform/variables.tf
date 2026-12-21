@@ -8,6 +8,17 @@ variable "github_repo" {
   type        = string
 }
 
+variable "github_sub_prefix" {
+  description = <<-EOT
+    The repo part of the GitHub OIDC `sub` claim. GitHub now issues immutable subjects that include the
+    owner and repo IDs (repo:OWNER@OWNER_ID/REPO@REPO_ID), so a renamed or re-created repo can't inherit
+    this trust. Get yours with: gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix
+    Leave empty only for repos that still use the legacy repo:OWNER/REPO form.
+  EOT
+  type        = string
+  default     = ""
+}
+
 variable "create_github_oidc_provider" {
   description = "Set false if the account already has token.actions.githubusercontent.com registered."
   type        = bool

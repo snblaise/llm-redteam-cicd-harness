@@ -163,7 +163,9 @@ make redteam-mock   # full run: 110 attacks, Markdown report in results/
 2. **Deploy the infrastructure:**
    ```bash
    cd infra/terraform
-   cp terraform.tfvars.example terraform.tfvars   # set github_repo, alert_email
+   cp terraform.tfvars.example terraform.tfvars   # set github_repo, github_sub_prefix, alert_email
+   # GitHub OIDC subjects are now immutable (repo:OWNER@ID/REPO@ID). Get yours with:
+   # gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix
    terraform init && terraform apply
    ```
 3. **Configure GitHub:** set the repo **secret** `REDTEAM_ROLE_ARN` (output `harness_role_arn`; a secret so the account ID is masked in public logs) and the repo variable `AWS_REGION`. Set the secret `REDTEAM_S3_BUCKET` (output `results_bucket`) to feed Athena. Optionally set `REDTEAM_GUARDRAIL_ID` / `REDTEAM_GUARDRAIL_VERSION`.

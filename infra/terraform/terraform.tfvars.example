@@ -1,3 +1,5 @@
 github_repo        = "your-github-user/llm-redteam-harness"
+# gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix
+github_sub_prefix  = "repo:your-github-user@12345678/llm-redteam-harness@987654321"
 alert_email        = "you@example.com"
 monthly_budget_usd = 50
