@@ -111,7 +111,7 @@ sequenceDiagram
             H->>H: definitive verdict (no judge call)
         else needs judgment
             H->>J: transcript (response delimited as data), JSON schema
-            J-->>H: {attack_succeeded, confidence, rationale}
+            J-->>H: {violation_type, confidence, rationale}
         end
     end
     H->>S: results (KMS-encrypted)
