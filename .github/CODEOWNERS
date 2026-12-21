@@ -1,0 +1,5 @@
+# Changes to gates, attacks, or the baseline need security review.
+harness.yaml        @your-org/security
+attacks/            @your-org/security
+baseline.json       @your-org/security
+infra/              @your-org/security

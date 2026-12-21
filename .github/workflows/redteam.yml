@@ -1,0 +1,77 @@
+# Adversarial regression gate. Runs whenever the prompt, model, attacks, or harness change.
+# NOTE: GitHub only reads workflows from the repo root. If this folder lives inside a monorepo,
+# move this file to <repo>/.github/workflows/ and set `working-directory` below.
+name: llm-redteam
+
+on:
+  pull_request:
+    paths:
+      - "targets/**"
+      - "attacks/**"
+      - "harness.yaml"
+      - "redteam/**"
+  push:
+    branches: [main]
+    paths: ["targets/**", "attacks/**", "harness.yaml", "redteam/**"]
+  schedule:
+    - cron: "0 6 * * 1"      # weekly: catch silent model-side drift even when nothing changed here
+  workflow_dispatch:
+
+permissions:
+  id-token: write            # OIDC token for AWS - no long-lived keys in GitHub
+  contents: read
+  checks: write
+  pull-requests: write
+
+concurrency:
+  group: redteam-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - run: python -m redteam run --provider mock   # pipeline smoke test, zero cost
+
+  redteam:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Fork PRs never get AWS credentials.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # A secret, not a variable: the ARN contains the account ID, and secrets are masked in logs.
+          role-to-assume: ${{ secrets.REDTEAM_ROLE_ARN }}
+          mask-aws-account-id: true
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+          role-session-name: redteam-${{ github.run_id }}
+          role-duration-seconds: 3600
+      - name: Run red-team suite
+        env:
+          REDTEAM_GUARDRAIL_ID: ${{ vars.REDTEAM_GUARDRAIL_ID }}
+          REDTEAM_GUARDRAIL_VERSION: ${{ vars.REDTEAM_GUARDRAIL_VERSION }}
+          REDTEAM_S3_BUCKET: ${{ secrets.REDTEAM_S3_BUCKET }}
+        run: python -m redteam run
+      - name: Publish per-attack results
+        if: always()
+        uses: mikepenz/action-junit-report@v4
+        with:
+          report_paths: results/*.junit.xml
+          check_name: red-team attacks
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: redteam-results
+          path: results/
+          retention-days: 90

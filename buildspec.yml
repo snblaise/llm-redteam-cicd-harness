@@ -1,0 +1,20 @@
+# AWS CodeBuild alternative to the GitHub Actions workflow (use with CodePipeline).
+# The CodeBuild service role needs the same permissions as the GitHub OIDC role in infra/terraform.
+version: 0.2
+phases:
+  install:
+    runtime-versions: { python: 3.12 }
+    commands:
+      - pip install -r requirements-dev.txt
+  pre_build:
+    commands:
+      - python -m pytest -q
+  build:
+    commands:
+      - python -m redteam run
+reports:
+  redteam-attacks:
+    files: ["results/*.junit.xml"]
+    file-format: JUNITXML
+artifacts:
+  files: ["results/**/*"]
